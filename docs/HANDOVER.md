@@ -1,6 +1,6 @@
 # Handover: PropertyMaster Part A
 
-Date: 2026-11-17. Written at the end of the second build session (Opus 5.5 and Fable 5.2, on the owner's PC).
+Date: 2026-11-17, updated 2026-12-01 (3D viewer, app icon, house price importer). Written on the owner's PC.
 
 ## Where the working copy is
 
@@ -25,7 +25,7 @@ Date: 2026-11-17. Written at the end of the second build session (Opus 5.5 and F
 | API server | Every module above behind sign-in and role checks, `node:http`, no dependencies | api (9) |
 | Owner outreach | From session one, unchanged | outreach |
 
-Total: **146 tests, all passing.**
+Total: **159 tests, all passing** (2026-12-01).
 
 ## Website (added 2026-11-25)
 
@@ -34,7 +34,26 @@ Total: **146 tests, all passing.**
 - Brand colours from brief section 9, light and dark themes, large text option, system fonts only.
 - Checked in the browser on 2026-11-25: sign-up, sign-in, tax and deal calculators (figures checked by hand), an HMO lesson, area charts, a Studio project with locked export, admin as owner, and phone width with no sideways scrolling.
 - Production build passes (`npm --prefix web run build`).
-- Not done: the 3D viewer itself, the Windows installer (Electron, needs another download yes), the AI chat and roleplay screens.
+- Not done: the AI chat and roleplay screens.
+
+## 3D viewer (added 2026-12-01)
+
+- `web/src/view3d.js` (maths, tested in `tests/view3d.test.js`) and `web/src/pages/Viewer3D.jsx`. No library downloaded (D-019).
+- 3D floorplan: orbit round the model, room names on the floors. 3D walkthrough: stands in each room at eye height, Previous and Next room, furniture on or off (labelled as an illustration). Drag, buttons or arrow keys; DRAFT drawn on every picture.
+- Furniture is now placed side by side along the walls, never overlapping (tested).
+- Checked in the browser on 2026-12-01: both views, turning, room changes, furniture, phone width.
+
+## App icon (added 2026-12-01)
+
+- `desktop/build/icon.ico` and `icon.png`, drawn by `desktop/build/make-icon.mjs` from the website's icon design (D-020). Written into the program and the installer, checked by reading the icon back from both files.
+- Needs `winCodeSign-2.6.0` in `%LOCALAPPDATA%\electron-builder\Cache\winCodeSign\`. If the firewall blocks the builder, fetch it with Node and check its sha512 against the builder's, as was done for NSIS.
+
+## House price data (added 2026-12-01)
+
+- Importer: `scripts/import-hpi.mjs`, store: `src/area/hpi-store.js`, database migration 3, routes under `/api/area/hpi/`, tests in `tests/hpi-store.test.js` (D-021).
+- The area page shows real charts once figures are loaded, Scotland first, with the source, publication date and licence beside them. Until then it keeps the labelled EXAMPLE charts.
+- **Not loaded yet.** Downloading the official file waits for the owner's yes. The latest found on 2026-12-01: `Average-prices-2026-09.csv`, published 2026-11-18 on gov.uk, from publicdata.landregistry.gov.uk, about 7.4 MB.
+- Boundary shapes for the map are not loaded; the heat grid works without them.
 
 ## Windows installer (added 2026-11-25)
 
@@ -47,11 +66,10 @@ Total: **146 tests, all passing.**
 
 ## Stubs
 
-- The 3D viewer is not built. The installer is not code-signed.
+- The installer is not code-signed.
 - Email: messages go to an `outbox` table. Nothing is sent.
 - Payments: no provider connected. Stripe is the recorded choice (D-012).
-- Area data: parsers and charts work on example data. No live download or API call is made yet, and no boundary shapes are loaded.
-- 3D: the model and walkthrough are data (boxes and camera stops). A 3D viewer is a UI task.
+- Area data: the importer and real charts are built; the official file is not downloaded yet, and no boundary shapes are loaded.
 - Modules 6 to 12 (deal rooms, community, AI chat, roleplay, marketing templates beyond the course, lettings, admin screens) are not started, apart from the admin API routes.
 
 ## Gated (off, labelled, each opens only with a recorded sign-off)
@@ -90,6 +108,6 @@ Clean-up for the owner: two old copies on E: (`E:\Property Master Build` and `E:
 
 ## Next three tasks
 
-1. Load real area data: the UK HPI download and boundary shapes, with their licences checked.
-2. A 3D viewer for the Studio model, and an app icon for the installer.
+1. Load the UK HPI "Average price" file (owner's yes first), then boundary shapes for the map, with their licences checked.
+2. Load the same figures into the desktop app's own database, or ship them with the installer.
 3. Check the open items marked "to check" in `src/data/law-by-nation.js` (Scotland short-term lets and rent control areas, Wales rent increases and HMO threshold, England database date, NI registration penalty), then start module 6, deal exchange rooms.

@@ -49,4 +49,16 @@ npm --prefix desktop run dist
 
 The app runs its own server on 127.0.0.1 at a free port and keeps each member's data in their Windows profile (`%APPDATA%\Propertymaster`). It sends nothing anywhere. If the build stops while downloading NSIS (a firewall can block electron-builder's downloader), see "Windows installer" in `docs/HANDOVER.md`.
 
+Load the UK House Price Index figures for the area charts (the official "Average price" file from gov.uk):
+
+```bash
+node scripts/import-hpi.mjs --file Average-prices-2026-09.csv --published 2026-11-18
+```
+
+Remake the app icon after a design change:
+
+```bash
+npm --prefix desktop run icon
+```
+
 See `docs/HANDOVER.md` for the state of the build, `docs/PHASE-1-REPORT.md` for what works and what is a stub, and `docs/DECISIONS.md` for the choices made.

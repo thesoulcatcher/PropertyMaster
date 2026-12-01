@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { get, post, money, pct } from '../api.js';
 import { Field, Notice, NationSelect, Source, SvgBox, useLoad, Loading } from '../ui.jsx';
 import { lineChart, heatGrid } from '../../../src/area/charts.js';
@@ -191,21 +191,93 @@ const EXAMPLE_AREAS = [
   ['Example West', -0.034], ['Example Coast', 0.038], ['Example Hills', -0.002], ['Example Town', 0.017],
 ];
 
-export function AreaPage() {
-  const sources = useLoad(() => get('/area/sources'), []);
+function chartMode() {
   const chosen = document.documentElement.getAttribute('data-theme');
   const dark = chosen === 'dark' || (!chosen && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const mode = dark ? 'dark' : 'light';
+  return dark ? 'dark' : 'light';
+}
+
+function ExampleCharts({ mode }) {
   const line = useMemo(() => lineChart({ title: 'EXAMPLE: average sold price, Example Town', points: EXAMPLE_SERIES, source: 'Example data only, not real prices', mode }), [mode]);
   const heat = useMemo(() => heatGrid({ title: 'EXAMPLE: change in sold prices over one year', cells: EXAMPLE_AREAS.map(([name, value]) => ({ name, value })), source: 'Example data only, not real prices', mode }), [mode]);
   return (
-    <div className="stack">
-      <h1>Area maps</h1>
+    <>
       <Notice kind="warn">These charts show EXAMPLE figures so you can see how they read. Real area data is not loaded yet.</Notice>
       <h2>Price over time</h2>
       <SvgBox svg={line} label="Example line chart of average sold price" />
       <h2>Rises and falls by area</h2>
       <SvgBox svg={heat} label="Example heat map of one-year price change" />
+    </>
+  );
+}
+
+const GROUPS = [['scotland', 'Scotland'], ['england', 'England'], ['wales', 'Wales'], ['northern_ireland', 'Northern Ireland']];
+
+// One point a year, in the same month as the latest figure, for the last 11 years.
+function yearlyPoints(series) {
+  const last = series[series.length - 1];
+  const month = last.date.slice(5);
+  return series.filter((p) => p.date.slice(5) === month).slice(-11).map((p) => ({ label: p.date.slice(0, 4), value: p.averagePrice }));
+}
+
+function RealCharts({ status, mode }) {
+  const [q, setQ] = useState('');
+  const [code, setCode] = useState(null);
+  const [group, setGroup] = useState('scotland');
+  const [years, setYears] = useState(1);
+  const areas = useLoad(() => get(`/area/hpi/areas?q=${encodeURIComponent(q)}`), [q]);
+  useEffect(() => {
+    const list = areas.data?.areas || [];
+    if (list.length && !list.some((a) => a.code === code)) setCode(list[0].code);
+  }, [areas.data, code]);
+  const trend = useLoad(() => (code ? get(`/area/hpi/trend/${code}`) : Promise.resolve(null)), [code]);
+  const change = useLoad(() => get(`/area/hpi/change?group=${group}&years=${years}`), [group, years]);
+  const sourceLine = `UK House Price Index, HM Land Registry, published ${status.published || 'date not recorded'}`;
+  const line = useMemo(() => (trend.data ? lineChart({ title: `Average sold price, ${trend.data.region}`, points: yearlyPoints(trend.data.series), source: sourceLine, mode }) : null), [trend.data, mode, sourceLine]);
+  const heat = useMemo(() => (change.data?.cells?.length ? heatGrid({ title: `Change in average sold prices over ${years === 1 ? 'one year' : 'five years'}`, cells: change.data.cells.map((c) => ({ name: c.name, value: c.value })), source: sourceLine, mode }) : null), [change.data, years, mode, sourceLine]);
+  return (
+    <>
+      <Notice kind="info">{status.basis} Figures to {status.latestMonth}, published {status.published || 'date not recorded'}.</Notice>
+      <h2>Price over time</h2>
+      <div className="row">
+        <Field label="Find an area"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example Edinburgh" /></Field>
+        <Field label="Area">
+          <select value={code || ''} onChange={(e) => setCode(e.target.value)}>
+            {(areas.data?.areas || []).map((a) => <option key={a.code} value={a.code}>{a.region}</option>)}
+          </select>
+        </Field>
+      </div>
+      {line ? <SvgBox svg={line} label={`Line chart of average sold price in ${trend.data.region}`} /> : null}
+      {trend.data ? (
+        <p className="small">
+          {trend.data.region}: {money(trend.data.latest.averagePrice)} in {trend.data.latest.date}.
+          {trend.data.oneYear ? ` Over one year (${trend.data.oneYear.from} to ${trend.data.oneYear.to}): ${pct(trend.data.oneYear.change)}.` : ''}
+          {trend.data.fiveYear ? ` Over five years: ${pct(trend.data.fiveYear.change)}.` : ''}
+        </p>
+      ) : null}
+      <h2>Rises and falls by area</h2>
+      <div className="row">
+        <Field label="Nation">
+          <select value={group} onChange={(e) => setGroup(e.target.value)}>{GROUPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </Field>
+        <Field label="Over">
+          <select value={years} onChange={(e) => setYears(Number(e.target.value))}><option value={1}>One year</option><option value={5}>Five years</option></select>
+        </Field>
+      </div>
+      {heat ? <SvgBox svg={heat} label={`Heat map of price change by area, ${change.data.label}`} /> : null}
+      <Source href={status.sourceUrl}>{status.attribution}</Source>
+    </>
+  );
+}
+
+export function AreaPage() {
+  const sources = useLoad(() => get('/area/sources'), []);
+  const status = useLoad(() => get('/area/hpi/status'), []);
+  const mode = chartMode();
+  return (
+    <div className="stack">
+      <h1>Area maps</h1>
+      {status.data?.loaded ? <RealCharts status={status.data} mode={mode} /> : status.data ? <ExampleCharts mode={mode} /> : null}
       <p className="small muted">Teal shows rises, clay shows falls, grey shows little change. Each area also shows its figure in words.</p>
       <h2>Where the data comes from</h2>
       <Loading state={sources}>

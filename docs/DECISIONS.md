@@ -112,3 +112,21 @@ Each decision has a date, the reason and what it affects. Newest at the bottom.
 - The `studioPlanExport` flag on, and a sign-off recorded for that project by a qualified person (compliance row 13).
 - Title splitting also needs the `studioTitleSplitting` flag and a solicitor's sign-off for that project.
 - An on-screen preview is always allowed and always watermarked DRAFT.
+
+## D-019: The 3D viewer is drawn by Propertymaster itself (2026-12-01)
+
+- The Studio model is plain boxes, so a small painter's renderer on a 2D canvas (`web/src/view3d.js`) is enough. No 3D library was downloaded.
+- Orbit view for the 3D floorplan, eye-height view for the walkthrough, both with drag, buttons and arrow keys, and a DRAFT mark drawn on the picture.
+- If later work needs lighting, textures or imported models, a library such as three.js would be the next step, with the owner's yes to download it.
+
+## D-020: App icon made from the website's own icon (2026-12-01)
+
+- `desktop/build/make-icon.mjs` draws the favicon design (navy tile, sand house front, teal roof bar, navy door) at every Windows size, with no image library. Plain shapes only.
+- The icon is written into the program and the installer, which needed the builder's `winCodeSign-2.6.0` package. The firewall blocks the builder's own downloader, so it was fetched with Node and accepted only because its sha512 matches one built into the builder.
+
+## D-021: Area prices come from the UK HPI "Average price" file (2026-12-01)
+
+- The "Average price" download (about 7.4 MB) holds the date, area name, area code and average price for every area, which is all the charts use. The full file is 33.6 MB and adds nothing the charts need.
+- Figures are loaded by `scripts/import-hpi.mjs` into the database, replacing the earlier load in one step, with the file name, source address, publication date and licence (Open Government Licence v3.0) recorded and shown beside every chart.
+- Heat maps group areas by code: Scottish council areas (S12) first, English regions (E12), Welsh local authorities (W06), Northern Ireland council areas (N09).
+- Until figures are loaded, the page keeps its EXAMPLE charts with their label.

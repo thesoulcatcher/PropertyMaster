@@ -25,6 +25,7 @@ import { dealCalculator, refinanceTest, auctionCalculator } from '../calc/invest
 import { hmoRoomCheck } from '../calc/hmo.js';
 import { AREA_SOURCES, AREA_DISCLAIMER, GEOGRAPHY_LEVELS, BLOCKED_SOURCES } from '../data/area-sources.js';
 import { floodResult } from '../area/flood.js';
+import * as hpiStore from '../area/hpi-store.js';
 import { OFF_MARKET_MENU, OUTREACH_MENU, menuView } from '../outreach/menus.js';
 import { tiersFor } from '../config/plans.js';
 
@@ -144,6 +145,10 @@ export const ROUTES = [
 
   // Area maps
   ['GET', '/api/area/sources', (r) => (needUser(r), { sources: AREA_SOURCES, levels: GEOGRAPHY_LEVELS, blocked: BLOCKED_SOURCES, disclaimer: AREA_DISCLAIMER })],
+  ['GET', '/api/area/hpi/status', (r) => (needUser(r), hpiStore.hpiStatus(r.ctx))],
+  ['GET', '/api/area/hpi/areas', (r) => (needUser(r), { areas: hpiStore.hpiAreas(r.ctx, r.query.get('q') || '') })],
+  ['GET', '/api/area/hpi/trend/:code', (r) => (needUser(r), hpiStore.hpiTrend(r.ctx, r.params.code))],
+  ['GET', '/api/area/hpi/change', (r) => (needUser(r), hpiStore.hpiChange(r.ctx, r.query.get('group') || 'scotland', Number(r.query.get('years') || 1)))],
   ['POST', '/api/area/flood', (r) => (needUser(r), wrapCalc(floodResult)(r.body))],
 
   // Off-Market Finder and outreach menus (Part B): visible, gated items disabled

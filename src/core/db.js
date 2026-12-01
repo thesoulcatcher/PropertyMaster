@@ -169,6 +169,31 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, kind, period_key)
   );
   `,
+  // 3: UK House Price Index figures loaded from the official download, and a
+  // record of each import (file, source, publication date, licence)
+  `
+  CREATE TABLE hpi_rows (
+    code TEXT NOT NULL,
+    region TEXT NOT NULL,
+    month TEXT NOT NULL,
+    average_price REAL NOT NULL,
+    idx REAL,
+    PRIMARY KEY (code, month)
+  );
+  CREATE INDEX hpi_rows_region ON hpi_rows (region);
+  CREATE TABLE hpi_imports (
+    id TEXT PRIMARY KEY,
+    file_name TEXT NOT NULL,
+    source_url TEXT NOT NULL,
+    published TEXT,
+    licence TEXT NOT NULL,
+    rows INTEGER NOT NULL,
+    skipped INTEGER NOT NULL,
+    latest_month TEXT,
+    imported_by TEXT,
+    at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDb(path = ':memory:') {
