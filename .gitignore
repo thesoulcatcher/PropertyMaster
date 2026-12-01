@@ -14,3 +14,4 @@ data/
 *.db-shm
 .claude/
 desktop/release/
+!desktop/build/

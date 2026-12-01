@@ -8,7 +8,8 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "npm --prefix ../web run build && electron-builder --win nsis"
+    "dist": "npm --prefix ../web run build && electron-builder --win nsis",
+    "icon": "node build/make-icon.mjs"
   },
   "devDependencies": {
     "electron": "35.7.5",
@@ -17,23 +18,37 @@
   "build": {
     "appId": "uk.co.propertymaster.desktop",
     "productName": "Propertymaster",
-    "directories": { "output": "release" },
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
     "electronDist": "node_modules/electron/dist",
-    "files": ["main.cjs", "package.json"],
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
     "extraResources": [
-      { "from": "../src", "to": "app-src/src" },
-      { "from": "../web/dist", "to": "app-web" }
+      {
+        "from": "../src",
+        "to": "app-src/src"
+      },
+      {
+        "from": "../web/dist",
+        "to": "app-web"
+      }
     ],
     "win": {
       "target": "nsis",
-      "signAndEditExecutable": false
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Propertymaster"
+      "shortcutName": "Propertymaster",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
     }
   },
   "license": "UNLICENSED"
