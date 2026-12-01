@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { get, post } from '../api.js';
 import { Field, Notice, NationSelect, Gated, SvgBox, useLoad, Loading } from '../ui.jsx';
+import { Viewer3D } from './Viewer3D.jsx';
 
 const ROOM_TYPES = [['bedroom', 'Bedroom'], ['living', 'Living room'], ['kitchen', 'Kitchen'], ['bathroom', 'Bathroom'], ['other', 'Other']];
 
@@ -26,7 +27,10 @@ function Project({ id, onBack }) {
     try {
       if (which === 'preview') setExtra(await get(`/studio/projects/${id}/preview`));
       if (which === 'model') setExtra(await get(`/studio/projects/${id}/model`));
-      if (which === 'walk') setExtra({ bare: await get(`/studio/projects/${id}/walkthrough`), full: await get(`/studio/projects/${id}/walkthrough?furnished=true`) });
+      if (which === 'walk') {
+        const [model, bare, full] = await Promise.all([get(`/studio/projects/${id}/model`), get(`/studio/projects/${id}/walkthrough`), get(`/studio/projects/${id}/walkthrough?furnished=true`)]);
+        setExtra({ model, bare, full });
+      }
     } catch (e) {
       setErr(e.message);
     }
@@ -73,22 +77,16 @@ function Project({ id, onBack }) {
           ) : null}
           {view === 'preview' && extra?.svg ? <SvgBox svg={extra.svg} label="Draft floor plan" /> : null}
           {view === 'model' && extra?.boxes ? (
-            <div className="card small">
-              <p>{extra.label}</p>
-              <p>{extra.rooms.length} rooms built as {extra.boxes.length} parts (floors and walls), in metres. {extra.note}</p>
-              <p className="muted">The 3D viewer comes next. This is the model it will show.</p>
+            <div className="stack">
+              <Notice kind="warn">{extra.label}</Notice>
+              <Viewer3D key="orbit" model={extra} mode="orbit" />
+              <p className="small muted">{extra.rooms.length} rooms built as {extra.boxes.length} parts (floors and walls), in metres. {extra.note}</p>
             </div>
           ) : null}
-          {view === 'walk' && extra?.bare ? (
-            <div className="grid">
-              {[extra.bare, extra.full].map((w) => (
-                <div key={w.version} className="card small">
-                  <h3 style={{ textTransform: 'capitalize' }}>{w.version}</h3>
-                  <p>{w.label}</p>
-                  <ol>{w.stops.map((s) => <li key={s.room}>{s.room}</li>)}</ol>
-                  {w.furniture.length ? <p>{w.furniture.length} pieces of illustrative furniture.</p> : null}
-                </div>
-              ))}
+          {view === 'walk' && extra?.model ? (
+            <div className="stack">
+              <Notice kind="warn">{extra.bare.label}</Notice>
+              <Viewer3D key="walk" model={extra.model} walk={{ bare: extra.bare, full: extra.full }} mode="walk" />
             </div>
           ) : null}
           <h3>Export</h3>

@@ -143,18 +143,36 @@ export function floorplanModel(rooms, { wallHeight = 2.4, wallThickness = 0.1 } 
   return { units: 'metres', up: 'y', label: DRAFT_LABEL, rooms: clean, boxes, note: 'Door and window openings are not modelled in this draft.' };
 }
 
+// Illustrative furniture for one room: pieces side by side along the back wall,
+// then along the front wall, 0.2 m clear of the walls and 0.3 m apart. A piece
+// that fits neither wall is left out, so nothing overlaps or pokes through a wall.
+function placeFurniture(r) {
+  const gap = 0.3;
+  const edge = 0.2;
+  const rows = [{ z: (f) => r.y + edge, x: r.x + edge, depth: 0 }, { z: (f) => r.y + r.d - edge - f.d, x: r.x + edge, depth: 0 }];
+  const placed = [];
+  for (const f of FURNITURE[r.type]) {
+    for (const row of rows) {
+      const fitsAcross = row.x + f.w <= r.x + r.w - edge;
+      const other = rows.find((o) => o !== row);
+      const fitsDeep = f.d + other.depth + 2 * edge + gap <= r.d;
+      if (!fitsAcross || !fitsDeep) continue;
+      const z = row.z(f);
+      placed.push({ room: r.name, item: f.item, min: [row.x, 0, z], max: [row.x + f.w, f.h, z + f.d] });
+      row.x += f.w + gap;
+      row.depth = Math.max(row.depth, f.d);
+      break;
+    }
+  }
+  return placed;
+}
+
 // A walkthrough path: the camera visits each room centre at eye height. The
 // furnished version adds illustrative furniture, labelled as illustration.
 export function walkthrough(rooms, { furnished = false, eyeHeight = 1.6 } = {}) {
   const clean = validateRooms(rooms);
   const stops = clean.map((r) => ({ room: r.name, position: [r.x + r.w / 2, eyeHeight, r.y + r.d / 2], holdSeconds: 4 }));
-  const furniture = furnished
-    ? clean.flatMap((r) =>
-        FURNITURE[r.type]
-          .filter((f) => f.w <= r.w - 0.4 && f.d <= r.d - 0.4)
-          .map((f, i) => ({ room: r.name, item: f.item, min: [r.x + 0.2 + i * 0.1, 0, r.y + 0.2], max: [r.x + 0.2 + i * 0.1 + f.w, f.h, r.y + 0.2 + f.d] })),
-      )
-    : [];
+  const furniture = furnished ? clean.flatMap(placeFurniture) : [];
   return {
     version: furnished ? 'furnished' : 'unfurnished',
     label: furnished ? `${DRAFT_LABEL} Furniture is an illustration only.` : DRAFT_LABEL,

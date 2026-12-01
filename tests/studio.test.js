@@ -80,8 +80,11 @@ test('walkthrough comes furnished and unfurnished, and furniture fits its room',
   assert.match(full.label, /illustration/);
   for (const f of full.furniture) {
     const r = ROOMS.find((x) => x.name === f.room);
+    assert.ok(f.min[0] >= r.x && f.min[2] >= r.y, `${f.item} starts inside ${f.room}`);
     assert.ok(f.max[0] <= r.x + r.w && f.max[2] <= r.y + r.d, `${f.item} fits ${f.room}`);
   }
+  const overlap = (a, b) => a.min[0] < b.max[0] && b.min[0] < a.max[0] && a.min[2] < b.max[2] && b.min[2] < a.max[2];
+  full.furniture.forEach((a, i) => full.furniture.slice(i + 1).forEach((b) => assert.ok(!overlap(a, b), `${a.item} and ${b.item} do not overlap`)));
 });
 
 test('the preview is watermarked DRAFT and escapes names', () => {
