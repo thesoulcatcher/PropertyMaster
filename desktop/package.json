@@ -35,6 +35,14 @@
       {
         "from": "../web/dist",
         "to": "app-web"
+      },
+      {
+        "from": "data/hpi",
+        "to": "app-data/hpi"
+      },
+      {
+        "from": "data/boundaries",
+        "to": "app-data/boundaries"
       }
     ],
     "win": {

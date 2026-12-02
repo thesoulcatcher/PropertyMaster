@@ -26,6 +26,7 @@ import { hmoRoomCheck } from '../calc/hmo.js';
 import { AREA_SOURCES, AREA_DISCLAIMER, GEOGRAPHY_LEVELS, BLOCKED_SOURCES } from '../data/area-sources.js';
 import { floodResult } from '../area/flood.js';
 import * as hpiStore from '../area/hpi-store.js';
+import { loadBoundaries, boundariesFor } from '../area/boundaries.js';
 import { OFF_MARKET_MENU, OUTREACH_MENU, menuView } from '../outreach/menus.js';
 import { tiersFor } from '../config/plans.js';
 
@@ -69,6 +70,33 @@ function wrapCalc(fn) {
 function needUser(r) {
   if (!r.user) throw new AppError('not_signed_in', 'Please sign in first.', 401);
   return r.user;
+}
+
+// The price map: council area shapes for one nation with each area's change.
+// Says plainly when either the shapes or the prices are not loaded.
+function priceMap(ctx, group, years) {
+  const shapes = loadBoundaries(ctx.config.boundariesPath);
+  const prices = hpiStore.hpiStatus(ctx);
+  if (!shapes || !prices.loaded) return { loaded: false, shapes: Boolean(shapes), prices: prices.loaded };
+  let geojson;
+  try {
+    geojson = boundariesFor(shapes, group);
+  } catch (e) {
+    throw new AppError('bad_group', e.message);
+  }
+  const changes = hpiStore.hpiChangeForCodes(ctx, geojson.features.map((f) => f.properties.code), years);
+  const values = Object.fromEntries(Object.entries(changes).map(([code, c]) => [code, c.value]));
+  return {
+    loaded: true,
+    group,
+    years,
+    geojson,
+    values,
+    missing: geojson.features.filter((f) => !(f.properties.code in values)).map((f) => f.properties.name),
+    edition: shapes.edition,
+    attribution: [prices.attribution, shapes.attribution],
+    published: prices.published,
+  };
 }
 
 function section(r, name) {
@@ -149,6 +177,7 @@ export const ROUTES = [
   ['GET', '/api/area/hpi/areas', (r) => (needUser(r), { areas: hpiStore.hpiAreas(r.ctx, r.query.get('q') || '') })],
   ['GET', '/api/area/hpi/trend/:code', (r) => (needUser(r), hpiStore.hpiTrend(r.ctx, r.params.code))],
   ['GET', '/api/area/hpi/change', (r) => (needUser(r), hpiStore.hpiChange(r.ctx, r.query.get('group') || 'scotland', Number(r.query.get('years') || 1)))],
+  ['GET', '/api/area/map', (r) => (needUser(r), priceMap(r.ctx, r.query.get('group') || 'scotland', Number(r.query.get('years') || 1)))],
   ['POST', '/api/area/flood', (r) => (needUser(r), wrapCalc(floodResult)(r.body))],
 
   // Off-Market Finder and outreach menus (Part B): visible, gated items disabled

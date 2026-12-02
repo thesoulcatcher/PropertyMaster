@@ -130,3 +130,19 @@ export function hpiChange(ctx, group = 'scotland', years = 1) {
     .sort((a, b) => a.name.localeCompare(b.name));
   return { group, label: g.label, years, cells, attribution: status.attribution, published: status.published, sourceUrl: status.sourceUrl, basis: HPI_BASIS };
 }
+
+// The one or five year change for each of the given area codes, for the map.
+export function hpiChangeForCodes(ctx, codes, years = 1) {
+  needLoaded(ctx);
+  if (years !== 1 && years !== 5) throw new AppError('bad_years', 'Choose one year or five years.');
+  const clean = [...new Set(codes)].filter((c) => /^[A-Z][0-9]{8}$/.test(c));
+  if (!clean.length) return {};
+  const rows = loadRows(ctx, `code IN (${clean.map(() => '?').join(',')})`, clean);
+  const out = {};
+  for (const code of clean) {
+    const t = areaTrend(rows, code);
+    const c = t && (years === 5 ? t.fiveYear : t.oneYear);
+    if (c) out[code] = { value: c.change, from: c.from, to: c.to };
+  }
+  return out;
+}

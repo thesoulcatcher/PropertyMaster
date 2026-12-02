@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { get, post, money, pct } from '../api.js';
 import { Field, Notice, NationSelect, Source, SvgBox, useLoad, Loading } from '../ui.jsx';
-import { lineChart, heatGrid } from '../../../src/area/charts.js';
+import { lineChart, heatGrid, choropleth } from '../../../src/area/charts.js';
 
 // Each calculator: its inputs (name, label, kind, default) and the figures to show.
 const CALCS = {
@@ -235,6 +235,8 @@ function RealCharts({ status, mode }) {
   const sourceLine = `UK House Price Index, HM Land Registry, published ${status.published || 'date not recorded'}`;
   const line = useMemo(() => (trend.data ? lineChart({ title: `Average sold price, ${trend.data.region}`, points: yearlyPoints(trend.data.series), source: sourceLine, mode }) : null), [trend.data, mode, sourceLine]);
   const heat = useMemo(() => (change.data?.cells?.length ? heatGrid({ title: `Change in average sold prices over ${years === 1 ? 'one year' : 'five years'}`, cells: change.data.cells.map((c) => ({ name: c.name, value: c.value })), source: sourceLine, mode }) : null), [change.data, years, mode, sourceLine]);
+  const mapData = useLoad(() => get(`/area/map?group=${group}&years=${years}`), [group, years]);
+  const map = useMemo(() => (mapData.data?.loaded && mapData.data.geojson.features.length ? choropleth({ title: `Change in average sold prices over ${years === 1 ? 'one year' : 'five years'}, by council area`, geojson: mapData.data.geojson, values: mapData.data.values, source: sourceLine, mode, width: 520, height: 620 }) : null), [mapData.data, years, mode, sourceLine]);
   return (
     <>
       <Notice kind="info">{status.basis} Figures to {status.latestMonth}, published {status.published || 'date not recorded'}.</Notice>
@@ -265,6 +267,14 @@ function RealCharts({ status, mode }) {
         </Field>
       </div>
       {heat ? <SvgBox svg={heat} label={`Heat map of price change by area, ${change.data.label}`} /> : null}
+      <h2>Map by council area</h2>
+      {map ? (
+        <>
+          <SvgBox svg={map} label={`Map of price change by council area, ${GROUPS.find(([v]) => v === group)[1]}`} />
+          <p className="small muted">Point at an area to see its name and figure.{mapData.data.missing.length ? ` No price figures for: ${mapData.data.missing.join(', ')} (counted with a neighbouring area in the price index).` : ''}</p>
+          <p className="small muted">{mapData.data.attribution[1]}</p>
+        </>
+      ) : mapData.data ? <p className="small muted">The council area map appears once the boundary shapes are loaded.</p> : null}
       <Source href={status.sourceUrl}>{status.attribution}</Source>
     </>
   );
