@@ -52,7 +52,8 @@ Total: **159 tests, all passing** (2026-12-01).
 
 - Importer: `scripts/import-hpi.mjs`, store: `src/area/hpi-store.js`, database migration 3, routes under `/api/area/hpi/`, tests in `tests/hpi-store.test.js` (D-021).
 - The area page shows real charts once figures are loaded, Scotland first, with the source, publication date and licence beside them. Until then it keeps the labelled EXAMPLE charts.
-- **Not loaded yet.** Downloading the official file waits for the owner's yes. The latest found on 2026-12-01: `Average-prices-2026-09.csv`, published 2026-11-18 on gov.uk, from publicdata.landregistry.gov.uk, about 7.4 MB.
+- **Downloaded 2026-12-02 with the owner's yes:** `Average-prices-2026-09.csv` (7.25 MB, 152,730 rows, figures to September 2026, published 2026-11-18 on gov.uk, from publicdata.landregistry.gov.uk). Loaded into the local test database only (`data/dev.db`, git-ignored) and checked against the raw file: City of Edinburgh £306,447 in 2026-09, up 3.7% on the year, as the file states; 32 Scottish council areas, 9 English regions, 22 Welsh and 11 Northern Ireland areas. Checked in the browser: area search, line chart, heat map, source line.
+- Not yet loaded into the desktop app's own database or a live server. The file itself is not kept in the repository (re-download it with `--url`).
 - Boundary shapes for the map are not loaded; the heat grid works without them.
 
 ## Windows installer (added 2026-11-25)
@@ -108,6 +109,6 @@ Clean-up for the owner: two old copies on E: (`E:\Property Master Build` and `E:
 
 ## Next three tasks
 
-1. Load the UK HPI "Average price" file (owner's yes first), then boundary shapes for the map, with their licences checked.
+1. Load the house price figures where members will see them: ship them with the desktop app or load them on first start, then boundary shapes for the map, with their licences checked.
 2. Load the same figures into the desktop app's own database, or ship them with the installer.
 3. Check the open items marked "to check" in `src/data/law-by-nation.js` (Scotland short-term lets and rent control areas, Wales rent increases and HMO threshold, England database date, NI registration penalty), then start module 6, deal exchange rooms.
