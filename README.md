@@ -55,6 +55,16 @@ Load the UK House Price Index figures for the area charts (the official "Average
 node scripts/import-hpi.mjs --file Average-prices-2026-09.csv --published 2026-11-18
 ```
 
+Get the council area shapes for the price map (from the ONS map service), and place the price file for the Windows app build:
+
+```bash
+node scripts/fetch-boundaries.mjs
+```
+
+```bash
+node scripts/fetch-hpi.mjs --file Average-prices-2026-09.csv --published 2026-11-18
+```
+
 Remake the app icon after a design change:
 
 ```bash

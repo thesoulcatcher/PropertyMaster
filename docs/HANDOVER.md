@@ -25,7 +25,7 @@ Date: 2026-11-17, updated 2026-12-01 (3D viewer, app icon, house price importer)
 | API server | Every module above behind sign-in and role checks, `node:http`, no dependencies | api (9) |
 | Owner outreach | From session one, unchanged | outreach |
 
-Total: **159 tests, all passing** (2026-12-01).
+Total: **162 tests, all passing** (2026-12-02).
 
 ## Website (added 2026-11-25)
 
@@ -53,8 +53,16 @@ Total: **159 tests, all passing** (2026-12-01).
 - Importer: `scripts/import-hpi.mjs`, store: `src/area/hpi-store.js`, database migration 3, routes under `/api/area/hpi/`, tests in `tests/hpi-store.test.js` (D-021).
 - The area page shows real charts once figures are loaded, Scotland first, with the source, publication date and licence beside them. Until then it keeps the labelled EXAMPLE charts.
 - **Downloaded 2026-12-02 with the owner's yes:** `Average-prices-2026-09.csv` (7.25 MB, 152,730 rows, figures to September 2026, published 2026-11-18 on gov.uk, from publicdata.landregistry.gov.uk). Loaded into the local test database only (`data/dev.db`, git-ignored) and checked against the raw file: City of Edinburgh £306,447 in 2026-09, up 3.7% on the year, as the file states; 32 Scottish council areas, 9 English regions, 22 Welsh and 11 Northern Ireland areas. Checked in the browser: area search, line chart, heat map, source line.
-- Not yet loaded into the desktop app's own database or a live server. The file itself is not kept in the repository (re-download it with `--url`).
-- Boundary shapes for the map are not loaded; the heat grid works without them.
+- **Windows app (2026-12-02):** `scripts/fetch-hpi.mjs` puts the file and an `hpi.json` (source, publication date) in `desktop/data/hpi`, which the installer ships. On first start the app loads it into the member's own database, about 1.5 seconds after the window opens, and again only when a newer file ships. Checked on the built program: 152,730 rows loaded by itself, City of Edinburgh £306,447 in 2026-09.
+- `desktop/data/` is git-ignored: before building an installer on another machine, run `fetch-hpi.mjs` and `fetch-boundaries.mjs` (each a download, owner's yes first).
+
+## Price map by council area (added 2026-12-02)
+
+- Shapes: ONS "Local Authority Districts (May 2026) Boundaries UK BUC", downloaded 2026-12-02 with the owner's yes by `scripts/fetch-boundaries.mjs` (0.47 MB, 361 areas: Scotland 32, England 296, Wales 22, Northern Ireland 11). Saved to `data/boundaries` (local server) and `desktop/data/boundaries` (installer), both git-ignored.
+- Licence checked 2026-12-02 at https://www.ons.gov.uk/methodology/geography/licences: Open Government Licence v3.0. The ONS and Ordnance Survey credit lines are shown under the map.
+- Code: `src/area/boundaries.js`, route `/api/area/map`, map section on the area page, tests in `tests/boundaries.test.js`. Server setting `PM_BOUNDARIES` (default `./data/boundaries/boundaries.json`).
+- 360 of 361 areas have prices; the Isles of Scilly has none (the price index counts it with Cornwall) and the page says so.
+- Checked in the browser: Scotland (32 areas) and England (296 areas) draw, no errors. Checked the packaged copy's own files on a throwaway database: the map loads, City of Edinburgh +3.71%.
 
 ## Windows installer (added 2026-11-25)
 
@@ -70,7 +78,7 @@ Total: **159 tests, all passing** (2026-12-01).
 - The installer is not code-signed.
 - Email: messages go to an `outbox` table. Nothing is sent.
 - Payments: no provider connected. Stripe is the recorded choice (D-012).
-- Area data: the importer and real charts are built; the official file is not downloaded yet, and no boundary shapes are loaded.
+- Area data: house prices to September 2026 and council area shapes (May 2026) are loaded and shipped with the installer. Crime and flood figures still run on example data.
 - Modules 6 to 12 (deal rooms, community, AI chat, roleplay, marketing templates beyond the course, lettings, admin screens) are not started, apart from the admin API routes.
 
 ## Gated (off, labelled, each opens only with a recorded sign-off)
@@ -109,6 +117,6 @@ Clean-up for the owner: two old copies on E: (`E:\Property Master Build` and `E:
 
 ## Next three tasks
 
-1. Load the house price figures where members will see them: ship them with the desktop app or load them on first start, then boundary shapes for the map, with their licences checked.
-2. Load the same figures into the desktop app's own database, or ship them with the installer.
+1. Load real crime figures (police.uk for England, Wales and Northern Ireland; Scottish Government for Scotland) and flood results, each with its licence checked.
+2. A monthly refresh of the house price file when HM Land Registry publishes a new one (owner's yes for each download).
 3. Check the open items marked "to check" in `src/data/law-by-nation.js` (Scotland short-term lets and rent control areas, Wales rent increases and HMO threshold, England database date, NI registration penalty), then start module 6, deal exchange rooms.

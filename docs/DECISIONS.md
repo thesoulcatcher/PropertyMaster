@@ -130,3 +130,13 @@ Each decision has a date, the reason and what it affects. Newest at the bottom.
 - Figures are loaded by `scripts/import-hpi.mjs` into the database, replacing the earlier load in one step, with the file name, source address, publication date and licence (Open Government Licence v3.0) recorded and shown beside every chart.
 - Heat maps group areas by code: Scottish council areas (S12) first, English regions (E12), Welsh local authorities (W06), Northern Ireland council areas (N09).
 - Until figures are loaded, the page keeps its EXAMPLE charts with their label.
+
+## D-022: Figures and shapes ship inside the Windows installer (2026-12-02)
+
+- The installer carries the UK HPI file and the ONS boundary shapes (together under 8 MB before compression), so a member sees real charts without the app downloading anything.
+- The app loads the price file into the member's own database once, after the window opens; the shapes are read straight from the file.
+
+## D-023: The map uses ONS council areas, May 2026, ultra generalised (2026-12-02)
+
+- Their codes match the price index codes for 360 of 361 areas. The ultra generalised version is 0.47 MB for the whole UK, small enough to draw in the browser.
+- England's heat grid stays at region level (9 areas, readable as a grid); the map shows England's 296 council areas.
