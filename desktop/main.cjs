@@ -20,9 +20,10 @@ function paths() {
       web: path.join(process.resourcesPath, 'app-web'),
       hpi: path.join(process.resourcesPath, 'app-data', 'hpi'),
       boundaries: path.join(process.resourcesPath, 'app-data', 'boundaries', 'boundaries.json'),
+      crime: path.join(process.resourcesPath, 'app-data', 'crime', 'crime.json'),
     };
   }
-  return { src: path.join(__dirname, '..', 'src'), web: path.join(__dirname, '..', 'web', 'dist'), hpi: path.join(__dirname, 'data', 'hpi'), boundaries: path.join(__dirname, 'data', 'boundaries', 'boundaries.json') };
+  return { src: path.join(__dirname, '..', 'src'), web: path.join(__dirname, '..', 'web', 'dist'), hpi: path.join(__dirname, 'data', 'hpi'), boundaries: path.join(__dirname, 'data', 'boundaries', 'boundaries.json'), crime: path.join(__dirname, 'data', 'crime', 'crime.json') };
 }
 
 // The UK House Price Index file shipped with the app is loaded into the member's
@@ -49,7 +50,7 @@ async function startServer() {
   const p = paths();
   const { createContext } = await import(pathToFileURL(path.join(p.src, 'core', 'context.js')).href);
   const { createApiServer } = await import(pathToFileURL(path.join(p.src, 'server', 'api.js')).href);
-  ctx = createContext({ dbPath: path.join(app.getPath('userData'), 'propertymaster.db'), config: { boundariesPath: p.boundaries } });
+  ctx = createContext({ dbPath: path.join(app.getPath('userData'), 'propertymaster.db'), config: { boundariesPath: p.boundaries, crimePath: p.crime } });
   server = createApiServer(ctx, { staticDir: p.web });
   await new Promise((resolve, reject) => {
     server.once('error', reject);

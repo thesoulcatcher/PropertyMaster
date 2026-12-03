@@ -65,6 +65,12 @@ node scripts/fetch-boundaries.mjs
 node scripts/fetch-hpi.mjs --file Average-prices-2026-09.csv --published 2026-11-18
 ```
 
+Build the crime-by-council file from the two official tables (saved first):
+
+```bash
+node scripts/build-crime.mjs --scotland Recorded-Crime-in-Scotland-2025-26-tables.xlsx --ew csptablesyemar24correction.xlsx
+```
+
 Remake the app icon after a design change:
 
 ```bash

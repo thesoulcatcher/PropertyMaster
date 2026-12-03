@@ -6,6 +6,7 @@
 //   PORT              default 8787
 //   PM_DB_PATH        default ./data/propertymaster.db (the data folder is git-ignored)
 //   PM_BOUNDARIES     default ./data/boundaries/boundaries.json (council area shapes)
+//   PM_CRIME          default ./data/crime/crime.json (crime rates by council)
 //   PM_ALLOW_ORIGIN   the website's dev address, default http://localhost:5173
 //   PM_OWNER_EMAIL and PM_OWNER_PASSWORD
 //                     on first start only: create the owner account if none exists
@@ -21,7 +22,8 @@ const dbPath = resolve(process.env.PM_DB_PATH || './data/propertymaster.db');
 mkdirSync(dirname(dbPath), { recursive: true });
 
 const boundariesPath = resolve(process.env.PM_BOUNDARIES || './data/boundaries/boundaries.json');
-const ctx = createContext({ dbPath, config: { boundariesPath } });
+const crimePath = resolve(process.env.PM_CRIME || './data/crime/crime.json');
+const ctx = createContext({ dbPath, config: { boundariesPath, crimePath } });
 
 const owners = ctx.db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'owner' AND deleted_at IS NULL").get().n;
 if (owners === 0 && process.env.PM_OWNER_EMAIL && process.env.PM_OWNER_PASSWORD) {

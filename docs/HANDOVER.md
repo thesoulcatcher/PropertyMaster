@@ -25,7 +25,7 @@ Date: 2026-11-17, updated 2026-12-01 (3D viewer, app icon, house price importer)
 | API server | Every module above behind sign-in and role checks, `node:http`, no dependencies | api (9) |
 | Owner outreach | From session one, unchanged | outreach |
 
-Total: **162 tests, all passing** (2026-12-02).
+Total: **167 tests, all passing** (2026-12-03).
 
 ## Website (added 2026-11-25)
 
@@ -73,12 +73,26 @@ Total: **162 tests, all passing** (2026-12-02).
 - **Build snag on this PC:** the firewall or antivirus blocks electron-builder's own downloader (`app-builder.exe`) from going online, so it cannot fetch NSIS. Fix used: download `nsis-3.0.4.1.7z` and `nsis-resources-3.4.1.7z` from the electron-builder-binaries releases with Node, check each against the sha512 electron-builder expects, and unpack both into `%LOCALAPPDATA%\electron-builder\Cache\nsis\` (folders `nsis-3.0.4.1` and `nsis-resources-3.4.1`). `electronDist` in `desktop/package.json` stops it downloading Electron a second time.
 - Left behind by the test run: one example account (`example.desktop@example.com`) in `%APPDATA%\Propertymaster\propertymaster.db` on the owner's PC. The safety check stopped the session deleting it. Delete that file before first real use to start empty.
 
+## Crime map by council area (added 2026-12-03)
+
+- Downloaded 2026-12-02 with the owner's yes: Scottish Government "Recorded Crime in Scotland 2025-26" tables (0.77 MB, published 2026-06-23) and ONS "Crime in England and Wales, year ending March 2024, Community Safety Partnership tables" (0.61 MB, published 2024-07-24, the latest edition). Both Open Government Licence v3.0.
+- `src/area/xlsx.js` reads the spreadsheets (no library). `src/area/crime-data.js` turns them into crimes per 1,000 residents by council; `scripts/build-crime.mjs` writes `data/crime/crime.json` and `desktop/data/crime/crime.json` (git-ignored, 44 KB). Route `/api/area/crime-map`, section on the area page, tests in `tests/crime.test.js`. Server setting `PM_CRIME`.
+- Scotland: all 32 councils, Table 4 per 10,000 shown per 1,000. Checked: City of Edinburgh 74.4.
+- England and Wales: 314 councils. Combined partnership areas give each council the shared figure, with a note. Barnsley and Sheffield were published under earlier codes. Cumberland, Westmorland and Furness and North Northamptonshire are worked out from the councils they replaced, weighted by population. East Suffolk is published as two areas and combined the same way. No figure: West Northamptonshire (two of its old councils are not in the table), City of London (not published), Babergh and Mid Suffolk (published inside "Western Suffolk", which is shown for West Suffolk with a note).
+- Northern Ireland: the open data file stops in 2022, so no crime map; the page says so.
+- Checked in the browser and on the packaged files: the map draws, the figures match the source.
+
+## Flood section (added 2026-12-03)
+
+- The area page links to each nation's official checker (addresses checked 2026-12-02: SEPA Flood Maps, GOV.UK check your long term flood risk, Natural Resources Wales flood maps, Flood Maps NI) and records the result the member reads there, with the body's own wording and the "low is not no risk" note.
+- No open download of flood data was found for Scotland, Wales or Northern Ireland. The Environment Agency's postcode file (England, listed under the Open Government Licence but carrying Royal Mail and Ordnance Survey notices) is a later step: its site did not answer from this PC on 2026-12-02, and its use inside a paid product needs confirming before launch.
+
 ## Stubs
 
 - The installer is not code-signed.
 - Email: messages go to an `outbox` table. Nothing is sent.
 - Payments: no provider connected. Stripe is the recorded choice (D-012).
-- Area data: house prices to September 2026 and council area shapes (May 2026) are loaded and shipped with the installer. Crime and flood figures still run on example data.
+- Area data: house prices to September 2026, council area shapes (May 2026) and crime rates (Scotland 2025-26, England and Wales year ending March 2024) are loaded and shipped with the installer. Northern Ireland crime and all flood data are not loaded (see above).
 - Modules 6 to 12 (deal rooms, community, AI chat, roleplay, marketing templates beyond the course, lettings, admin screens) are not started, apart from the admin API routes.
 
 ## Gated (off, labelled, each opens only with a recorded sign-off)
@@ -117,6 +131,6 @@ Clean-up for the owner: two old copies on E: (`E:\Property Master Build` and `E:
 
 ## Next three tasks
 
-1. Load real crime figures (police.uk for England, Wales and Northern Ireland; Scottish Government for Scotland) and flood results, each with its licence checked.
+1. Find a current Northern Ireland crime file by council (PSNI or NISRA), and retry the Environment Agency flood postcode file with its licence confirmed for a paid product.
 2. A monthly refresh of the house price file when HM Land Registry publishes a new one (owner's yes for each download).
 3. Check the open items marked "to check" in `src/data/law-by-nation.js` (Scotland short-term lets and rent control areas, Wales rent increases and HMO threshold, England database date, NI registration penalty), then start module 6, deal exchange rooms.

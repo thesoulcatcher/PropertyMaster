@@ -140,3 +140,13 @@ Each decision has a date, the reason and what it affects. Newest at the bottom.
 
 - Their codes match the price index codes for 360 of 361 areas. The ultra generalised version is 0.47 MB for the whole UK, small enough to draw in the browser.
 - England's heat grid stays at region level (9 areas, readable as a grid); the map shows England's 296 council areas.
+
+## D-024: Crime is shown per 1,000 residents by council area, from official yearly tables (2026-12-03)
+
+- Same areas as the price map, no live calls from the app, and the publishers' own rates (their population figures), so no separate population download.
+- police.uk street crime was the earlier plan for England, Wales and Northern Ireland. It would mean the app contacting police.uk each time a member looks, with the member's location, so it is left for a later decision by the owner.
+- Each nation keeps its own year and source on screen; nations are never mixed on one map.
+
+## D-025: Flood stays with each nation's official checker (2026-12-03)
+
+- The flood bodies in Scotland, Wales and Northern Ireland publish maps on their own sites with no open download found. The page links to each checker and records what the member reads there, with the body's wording.

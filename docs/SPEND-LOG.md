@@ -12,4 +12,6 @@ Budget: $100 cloud credit. Stop and hand over at about 80 percent ($80).
 
 | 2026-12-02 | House prices in the Windows app, council area map, two official downloads | $0 of the cloud credit | not visible | Run on the owner's PC in the Claude desktop app, not in the cloud. |
 
+| 2026-12-03 | Crime map by council area, flood checker section, two official downloads | $0 of the cloud credit | not visible | Run on the owner's PC in the Claude desktop app, not in the cloud. |
+
 Estimate only for 2026-11-16: that session is one run on a small model, with a few dozen tool calls. The owner must confirm the real cloud spend in the account before a cloud session starts.

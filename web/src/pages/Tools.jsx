@@ -280,6 +280,86 @@ function RealCharts({ status, mode }) {
   );
 }
 
+function CrimeSection({ mode }) {
+  const [nation, setNation] = useState('scotland');
+  const data = useLoad(() => get(`/area/crime-map?group=${nation}`), [nation]);
+  const d = data.data;
+  const svg = useMemo(() => (d?.loaded && d.available && Object.keys(d.values).length
+    ? choropleth({ title: `Crimes recorded per 1,000 residents, ${d.source.period}`, geojson: d.geojson, values: d.values, kind: 'sequential', source: d.source.title, mode, width: 520, height: 620 })
+    : null), [d, mode]);
+  return (
+    <>
+      <h2>Crime by council area</h2>
+      <Field label="Nation">
+        <select value={nation} onChange={(e) => setNation(e.target.value)}>{GROUPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      </Field>
+      {d && !d.loaded ? <p className="small muted">Crime figures are not loaded yet.</p> : null}
+      {d?.loaded && !d.available ? <Notice kind="info">Northern Ireland: {d.reason}</Notice> : null}
+      {svg ? (
+        <>
+          <SvgBox svg={svg} label={`Map of crimes recorded per 1,000 residents by council area, ${d.source.period}`} />
+          <p className="small">{d.basis} Darker means more crime recorded per resident. Point at an area to see its name and figure.</p>
+          {d.missing.length ? <p className="small muted">No figure published for: {d.missing.join(', ')}.</p> : null}
+          {d.notes.length ? (
+            <details className="small"><summary>Notes on {d.notes.length} areas</summary><ul>{d.notes.map((n) => <li key={n}>{n}</li>)}</ul></details>
+          ) : null}
+          <Source href={d.source.url}>{d.source.attribution} {d.source.title}, published {d.source.published}. Population: {d.source.population}.</Source>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+const FLOOD_LEVELS = [['high', 'High'], ['medium', 'Medium'], ['low', 'Low'], ['not_assessed', 'Not assessed']];
+
+function FloodSection() {
+  const [nation, setNation] = useState('scotland');
+  const [level, setLevel] = useState('');
+  const [result, setResult] = useState(null);
+  const [err, setErr] = useState(null);
+  const sources = useLoad(() => get('/area/sources'), []);
+  const ids = { scotland: 'sepa-flood', england: 'ea-flood', wales: 'nrw-flood', northern_ireland: 'rivers-agency-flood' };
+  const src = sources.data?.sources.find((s) => s.id === ids[nation]);
+  const record = async (v) => {
+    setLevel(v);
+    setErr(null);
+    setResult(null);
+    if (!v) return;
+    try {
+      setResult(await post('/area/flood', { nation, level: v, checkedOn: new Date().toISOString().slice(0, 10) }));
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+  return (
+    <>
+      <h2>Flood risk</h2>
+      <p className="small">Each nation’s flood body has its own official checker. Look the address up there, then note the result here so it is kept with its source and date.</p>
+      <div className="row">
+        <Field label="Nation">
+          <select value={nation} onChange={(e) => { setNation(e.target.value); setLevel(''); setResult(null); }}>{GROUPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        </Field>
+        <Field label="Result shown by the checker">
+          <select value={level} onChange={(e) => record(e.target.value)}>
+            <option value="">Choose after checking</option>
+            {FLOOD_LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </Field>
+      </div>
+      {src ? <p><a className="btn secondary" href={src.checker} target="_blank" rel="noreferrer noopener">Open {src.checkerName}</a></p> : null}
+      {src ? <p className="small muted">{src.wording}</p> : null}
+      <Notice kind="warn">{err}</Notice>
+      {result ? (
+        <div className="card small">
+          <p><strong>{result.label}</strong> ({result.floodType} flooding), noted {result.checkedOn}.</p>
+          {result.lowRiskNote ? <p>{result.lowRiskNote}</p> : null}
+          <p className="muted">{result.wording}</p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export function AreaPage() {
   const sources = useLoad(() => get('/area/sources'), []);
   const status = useLoad(() => get('/area/hpi/status'), []);
@@ -289,6 +369,8 @@ export function AreaPage() {
       <h1>Area maps</h1>
       {status.data?.loaded ? <RealCharts status={status.data} mode={mode} /> : status.data ? <ExampleCharts mode={mode} /> : null}
       <p className="small muted">Teal shows rises, clay shows falls, grey shows little change. Each area also shows its figure in words.</p>
+      <CrimeSection mode={mode} />
+      <FloodSection />
       <h2>Where the data comes from</h2>
       <Loading state={sources}>
         {(d) => (

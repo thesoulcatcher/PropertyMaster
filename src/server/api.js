@@ -27,6 +27,7 @@ import { AREA_SOURCES, AREA_DISCLAIMER, GEOGRAPHY_LEVELS, BLOCKED_SOURCES } from
 import { floodResult } from '../area/flood.js';
 import * as hpiStore from '../area/hpi-store.js';
 import { loadBoundaries, boundariesFor } from '../area/boundaries.js';
+import { loadCrime, crimeMap } from '../area/crime-store.js';
 import { OFF_MARKET_MENU, OUTREACH_MENU, menuView } from '../outreach/menus.js';
 import { tiersFor } from '../config/plans.js';
 
@@ -178,6 +179,17 @@ export const ROUTES = [
   ['GET', '/api/area/hpi/trend/:code', (r) => (needUser(r), hpiStore.hpiTrend(r.ctx, r.params.code))],
   ['GET', '/api/area/hpi/change', (r) => (needUser(r), hpiStore.hpiChange(r.ctx, r.query.get('group') || 'scotland', Number(r.query.get('years') || 1)))],
   ['GET', '/api/area/map', (r) => (needUser(r), priceMap(r.ctx, r.query.get('group') || 'scotland', Number(r.query.get('years') || 1)))],
+  ['GET', '/api/area/crime-map', (r) => {
+    needUser(r);
+    const shapes = loadBoundaries(r.ctx.config.boundariesPath);
+    const crime = loadCrime(r.ctx.config.crimePath);
+    if (!shapes || !crime) return { loaded: false };
+    try {
+      return { loaded: true, ...crimeMap(crime, shapes, r.query.get('group') || 'scotland') };
+    } catch (e) {
+      throw new AppError('bad_group', e.message);
+    }
+  }],
   ['POST', '/api/area/flood', (r) => (needUser(r), wrapCalc(floodResult)(r.body))],
 
   // Off-Market Finder and outreach menus (Part B): visible, gated items disabled

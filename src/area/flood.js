@@ -2,9 +2,10 @@
 //
 // The flood bodies publish maps that assess AREAS, not single properties. Every
 // result carries its body's wording and attribution, and a low result never
-// says "no risk". The live lookups (SEPA, Environment Agency, Natural Resources
-// Wales, Rivers Agency) are not connected in this build: each dataset's licence
-// and access route is to check at its source first.
+// says "no risk". The member reads the level from the body's own checker (address
+// in area-sources.js, checked 2026-12-02): SEPA, Natural Resources Wales and
+// Flood Maps NI publish no open download, and the Environment Agency postcode
+// file is a later step (its site did not answer on 2026-12-02).
 
 import { AREA_SOURCES, FLOOD_WORDING_SCOTLAND } from '../data/area-sources.js';
 
@@ -41,6 +42,8 @@ export function floodResult({ nation, level, floodType = 'river', checkedOn = nu
     wording: nation === 'scotland' ? FLOOD_WORDING_SCOTLAND : src.wording,
     lowRiskNote: level === 'low' || level === 'not_assessed' ? 'A low or missing result does not confirm that there is no flood risk. Ask a surveyor or check with the insurer.' : null,
     sourceName: src.name,
+    checker: src.checker,
+    checkerName: src.checkerName,
     source: src.url,
     attribution: src.attribution,
     licence: src.licence,
